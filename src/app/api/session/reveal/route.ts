@@ -66,10 +66,10 @@ export async function POST(request: NextRequest) {
 
     if (isWinningCard && session.reward) {
       // Generate claim token (15 minute expiry)
-      const claimToken = generateClaimToken({
-        sessionId: session.id,
-        rewardId: session.reward.id,
-      });
+      const claimToken = await generateClaimToken(
+        session.id,
+        session.reward.id,
+      );
 
       // Mark session as played and store claim token
       await prisma.gameSession.update({

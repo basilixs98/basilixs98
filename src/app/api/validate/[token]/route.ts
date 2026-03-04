@@ -10,7 +10,7 @@ export async function GET(
     const { token } = await params;
 
     // Verify JWT token
-    const payload = verifyClaimToken(token);
+    const payload = await verifyClaimToken(token);
 
     if (!payload) {
       return NextResponse.json(

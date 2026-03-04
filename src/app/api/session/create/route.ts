@@ -63,10 +63,7 @@ export async function POST(request: NextRequest) {
     const ipHash = hashIP(ip);
 
     // Rate limit: 10 per hour per hashed IP
-    const { success } = await rateLimit(ipHash, {
-      maxRequests: 10,
-      windowMs: 60 * 60 * 1000,
-    });
+    const { success } = await rateLimit(ipHash, 10, 3600);
 
     if (!success) {
       return NextResponse.json(
