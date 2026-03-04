@@ -1,0 +1,119 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+  commerces     Commerce[]
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+  user              User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}
+
+model Commerce {
+  id              String        @id @default(cuid())
+  userId          String
+  slug            String        @unique
+  name            String
+  category        String
+  logo            String?
+  theme           Json
+  cardCount       Int           @default(5)
+  surpriseMode    Boolean       @default(false)
+  holdToReveal    Boolean       @default(true)
+  onboardingStep  Int           @default(1)
+  googlePlaceId   String?
+  welcomeMessage  String        @default("Bienvenue ! Tentez votre chance et découvrez votre récompense.")
+  rewardMessage   String        @default("Félicitations ! Montrez cette page à notre équipe.")
+  isActive        Boolean       @default(true)
+  user            User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  rewards         Reward[]
+  gameSessions    GameSession[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  @@index([userId])
+}
+
+model Reward {
+  id             String        @id @default(cuid())
+  commerceId     String
+  title          String
+  description    String?
+  emoji          String
+  rarity         String        @default("common")
+  probability    Int           @default(5)
+  isActive       Boolean       @default(true)
+  validDays      String[]
+  validHourStart Int?
+  validHourEnd   Int?
+  fromLibrary    Boolean       @default(false)
+  commerce       Commerce      @relation(fields: [commerceId], references: [id], onDelete: Cascade)
+  gameSessions   GameSession[]
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  @@index([commerceId])
+}
+
+model GameSession {
+  id            String    @id @default(cuid())
+  commerceId    String
+  rewardId      String?
+  shuffledOrder Json
+  played        Boolean   @default(false)
+  claimed       Boolean   @default(false)
+  claimToken    String?   @unique
+  claimedAt     DateTime?
+  ipHash        String
+  commerce      Commerce  @relation(fields: [commerceId], references: [id], onDelete: Cascade)
+  reward        Reward?   @relation(fields: [rewardId], references: [id], onDelete: SetNull)
+  createdAt     DateTime  @default(now())
+
+  @@index([commerceId])
+  @@index([ipHash])
+}
